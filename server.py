@@ -104,8 +104,9 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def log_message(self, fmt, *args):
-        if not self.path.startswith("/api/state"):  # polling would flood the terminal
-            super().log_message(fmt, *args)
+        # Print nothing per request: on Windows a click in the console window pauses any program that
+        # writes to it, which froze the whole server and left every browser stuck loading.
+        pass
 
     def do_GET(self):
         url = urlparse(self.path)
@@ -190,8 +191,19 @@ class Handler(SimpleHTTPRequestHandler):
 def main():
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 4321
     server = ThreadingHTTPServer(("", port), Handler)
-    ip = lan_ip()
-    print(f"Thread Exam is running.\n  Teacher (this computer): http://localhost:{port}/\n  Students:                http://{ip}:{port}/exam.html\nPress Ctrl+C to stop.")
+    # Best guess first, then every other address: VPN or virtual adapters can make the guess the wrong network.
+    try:
+        others = {a[4][0] for a in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)}
+    except OSError:
+        others = set()
+    ips = [lan_ip()] + sorted(others - {lan_ip()})
+    ips = [ip for ip in ips if not ip.startswith("127.")] or ["127.0.0.1"]
+    print(f"Thread Exam is running.\n  Teacher (this computer): http://localhost:{port}/\n  Students type this in their browser:")
+    for ip in ips:
+        print(f"      http://{ip}:{port}/exam.html")
+    if len(ips) > 1:
+        print("  (Several addresses: use the one that starts like the student computers' own address.)")
+    print("Keep this window open. Don't click inside it.\nPress Ctrl+C to stop.")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

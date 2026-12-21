@@ -79,15 +79,17 @@ function signIn(examId, error = '', name = '') {
 
 function join(ex) {
   // Which computer is this? The teacher's link may say; otherwise the server sees our network address.
-  const p = state.pcs.find((x) => x.id === pcParam)
+  let p = state.pcs.find((x) => x.id === pcParam)
     ?? state.pcs.find((x) => x.ip === whoami.ip && !whoami.teacher)
-    ?? state.pcs.find((x) => x.studentId === me.id)
-    ?? state.pcs.find((x) => x.status === 'available');
-  if (p) {
-    if (!pcParam && !whoami.teacher) p.ip = whoami.ip;
-    Object.assign(p, { studentId: me.id, examId: ex.id, status: 'connected', progress: 0 });
-    save();
+    ?? state.pcs.find((x) => x.studentId === me.id);
+  if (!p) {
+    // A computer joining for the first time adds itself to the lab, named after the end of its address
+    // (192.168.1.23 → PC-23) so it keeps the same name every exam.
+    p = { id: `PC-${whoami.ip.split(/[.:]/).pop()}`, ip: whoami.ip, status: 'available', studentId: null, progress: 0 };
+    state.pcs.push(p);
   }
+  Object.assign(p, { studentId: me.id, examId: ex.id, status: 'connected', progress: 0 });
+  save();
   const order = state.settings.shuffle ? [...ex.questionIds].sort(() => Math.random() - 0.5) : [...ex.questionIds];
   att = { studentId: me.id, examId: ex.id, pcId: p?.id ?? null, order, answers: {}, current: 0 };
   saveAttempt();

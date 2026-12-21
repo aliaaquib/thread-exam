@@ -40,6 +40,7 @@ function draw() {
       ${Object.entries(PC_STATUS).map(([s, label]) => `<button type="button" class="lab-filter" data-action="filter" data-status="${s}" aria-pressed="${filter === s}">
         <span class="label"><span class="dot s-${s}"></span>${label}</span><span class="num">${counts[s]}</span></button>`).join('')}
     </div>
+    ${pcs.length ? '' : '<p class="faint">No computers yet. Each lab computer appears here, with its own address, as soon as a student joins from it.</p>'}
     <div class="lab-grid">${shown.map((p) => {
       const s = student(p.studentId);
       const total = state.exams.find((e) => e.id === p.examId)?.questionIds.length ?? 0;

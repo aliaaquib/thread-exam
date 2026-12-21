@@ -60,13 +60,13 @@ function seed() {
     ({ id, title, subject, class: cls, start, duration, status, startedAt: null, questionIds: qs.map((x) => `Q-${pad(x, 3)}`) });
   const exams = [E('EX-206', 'Number & Percentages Review', 'Mathematics', 'Year 11A', at(2, 9, 0), 30, 'scheduled', [4, 6, 8, 9, 10, 5])];
 
-  const pcs = Array.from({ length: 26 }, (_, i) => ({ id: `PC-${pad(i + 1)}`, ip: `192.168.1.${101 + i}`, status: 'available', studentId: null, progress: 0 }));
+  const pcs = []; // each student computer adds itself, with its real address, when a student joins
   const results = [];
 
   return {
     settings: {
       school: 'Riverside Secondary School', teacher: 'Ms Daniels', lab: 'Computer Lab 2',
-      address: '192.168.0.177', port: 4321, duration: 30, passMark: 50, shuffle: true, showScore: true,
+      address: '', port: 4321, duration: 30, passMark: 50, shuffle: true, showScore: true,
     },
     questions, students, exams, results, pcs,
   };

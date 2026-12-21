@@ -18,21 +18,23 @@ records are saved only on the teacher's computer, in `data.json`.
    "Add python.exe to PATH"**, then click *Install Now*.
 2. **Copy the program.** Copy the whole `thread-exam` folder to the teacher's
    computer, for example to `C:\ThreadExam`. Keep all the files together.
-3. **Start it.** Double-click **`Start Thread Exam.bat`** in that folder. A black
-   window opens:
+3. **Start it.** Double-click **`Start Thread Exam.bat`** in that folder.
+4. **Let students in (first time only).** A window asks *"Do you want to allow
+   this app to make changes to your device?"*: click **Yes**. This opens Thread
+   Exam's port in Windows Firewall for computers on the school network only.
+   If Windows also shows its own firewall message, tick every box and click
+   **Allow access**.
+
+   The black window then shows:
 
    ```
    Thread Exam is running.
      Teacher (this computer): http://localhost:4321/
-     Students:                http://192.168.1.20:4321/exam.html
+     Students type this in their browser:
+         http://192.168.1.20:4321/exam.html
    ```
 
-   Write down the **Students** address. Your numbers will be different.
-4. **Allow it through the firewall.** The first time, Windows asks
-   *"Windows Defender Firewall has blocked some features of this app"*. Tick
-   **Private networks** (and **Domain networks** if shown), then click
-   **Allow access**. If you click Cancel here, students cannot connect: see
-   *Problems* below.
+   Write down the student address. Your numbers will be different.
 5. **Open the teacher dashboard.** In Edge or Chrome on the teacher's computer,
    go to `http://localhost:4321/`. The dashboard opens only on this computer.
 
@@ -43,7 +45,7 @@ to start it from the desktop next time.
 
 Nothing to install. On each student computer:
 
-1. Open Edge or Chrome and type the **Students** address from step A3,
+1. Open Edge or Chrome and type the student address from step A4,
    for example `http://192.168.1.20:4321/exam.html`.
 2. Make it easy for next time: right-click the desktop → *New* → *Shortcut* →
    paste the address → *Next* → name it **Thread Exam** → *Finish*.
@@ -69,7 +71,14 @@ Don't delete it: deleting it removes every exam and result.
 
 ## Problems
 
-**Students see "This site can't be reached".**
+**Students see "This site can't be reached", or the page never loads.**
+- Students must type the teacher's address (like `http://192.168.1.20:4321/exam.html`),
+  **never** `localhost`: on a student computer, `localhost` means the student computer itself.
+- If the black window lists several addresses, try each one. The right one starts
+  like the student computer's own address (on a student computer, open Command Prompt
+  and type `ipconfig`; look at *IPv4 Address*).
+- If you clicked **No** on the admin prompt, close the black window and double-click
+  `Start Thread Exam.bat` again.
 - Check the address: the teacher's computer may have a new address after a
   restart. Look at the black window, or the address under *Server running* in
   the dashboard, and use that one. To stop it changing, ask your IT person to
@@ -80,9 +89,13 @@ Don't delete it: deleting it removes every exam and result.
   administrator*) and run:
 
   ```powershell
-  New-NetFirewallRule -DisplayName "Thread Exam" -Direction Inbound -Protocol TCP -LocalPort 4321 -Action Allow -Profile Private,Domain
+  New-NetFirewallRule -DisplayName ThreadExam -Direction Inbound -Protocol TCP -LocalPort 4321 -RemoteAddress LocalSubnet -Action Allow -Profile Any
   ```
 
+- Still blocked? An antivirus other than Windows Defender (for example Kaspersky,
+  ESET or Avast) has its own firewall: allow Python or port 4321 in it too.
+- On Wi-Fi, some routers stop devices talking to each other ("client" or "AP
+  isolation"). Ask IT, or use the wired lab network.
 - Windows may treat the network as *Public*, which blocks it. Open
   *Settings → Network & internet → (your network) → Properties* and choose
   **Private network**.
