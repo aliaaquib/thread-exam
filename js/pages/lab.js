@@ -1,4 +1,4 @@
-import { state, save, student, classes, resultRow, examStage, advanceExam, labCounts } from '../store.js';
+import { state, save, whoami, student, classes, resultRow, examStage, advanceExam, labCounts } from '../store.js';
 import { icon, esc, pageHead, modal, confirmDialog, toast, badge, PC_STATUS, plural, pctClass } from '../ui.js';
 
 let root, filter = '';
@@ -12,7 +12,8 @@ export function render(el) {
 
 function draw() {
   const { pcs, settings } = state;
-  const url = `http://${settings.address}:${settings.port}/exam.html`;
+  // A teacher PC on several networks (lab + school) has one address per network; list them all.
+  const urls = [...new Set([settings.address, ...(whoami.lans ?? [])])].filter(Boolean).map((a) => `http://${a}:${settings.port}/exam.html`);
   const counts = Object.fromEntries(Object.keys(PC_STATUS).map((s) => [s, pcs.filter((p) => p.status === s).length]));
   const shown = pcs.filter((p) => !filter || p.status === filter);
   const open = state.exams.filter((e) => e.status === 'active');
@@ -30,8 +31,10 @@ function draw() {
        <a class="btn btn-primary" href="#/exams">${icon('exams')} Examinations</a>`)}
     <section class="card connect">
       <span class="connect-icon">${icon('wifi', 18)}</span>
-      <div class="grow"><span class="faint small">Students open this address on lab computers</span>
-        <div class="connect-url"><span class="mono">${esc(url)}</span><button class="btn btn-ghost btn-sm" data-action="copy">${icon('copy', 14)} Copy</button></div></div>
+      <div class="grow"><span class="faint small">${urls.length > 1
+          ? 'Students open one of these addresses: the one whose first three numbers match the student computer\'s own address'
+          : 'Students open this address on lab computers'}</span>
+        ${urls.map((u) => `<div class="connect-url"><span class="mono">${esc(u)}</span><button class="btn btn-ghost btn-sm" data-action="copy" data-url="${esc(u)}">${icon('copy', 14)} Copy</button></div>`).join('')}</div>
       <div class="connect-exam">${open.length ? open.map(examRow).join('')
         : `<span class="faint small">Open examinations</span><strong>None open</strong><a class="link small" href="#/exams">Open a lobby from Examinations</a>`}</div>
     </section>
@@ -65,7 +68,7 @@ function onClick(e) {
   if (act === 'filter') { filter = a.dataset.status; draw(); }
   if (act === 'pc') openPc(a.dataset.id);
   if (act === 'copy') {
-    const url = `http://${state.settings.address}:${state.settings.port}/exam.html`;
+    const url = a.dataset.url;
     navigator.clipboard?.writeText(url).then(() => toast('Address copied'), () => toast(url));
   }
   if (act === 'start' || act === 'end') {

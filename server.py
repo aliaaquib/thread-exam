@@ -52,6 +52,17 @@ def lan_ip():
         s.close()
 
 
+def lan_ips():
+    """Best guess first, then every other address: a PC with two network cards (lab + school) has one per card."""
+    try:
+        others = {a[4][0] for a in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)}
+    except OSError:
+        others = set()
+    best = lan_ip()
+    ips = [best] + sorted(others - {best})
+    return [ip for ip in ips if not ip.startswith("127.")] or ["127.0.0.1"]
+
+
 def student_view(data):
     """What a student computer may see: no answers, no one else's results."""
     out = dict(data)
@@ -122,7 +133,7 @@ class Handler(SimpleHTTPRequestHandler):
                     data = student_view(data)
                 return self.send_json({"version": db["version"], "data": data})
         if url.path == "/api/whoami":
-            return self.send_json({"ip": self.client_ip(), "teacher": self.is_teacher(), "lan": lan_ip(), "port": self.server.server_port})
+            return self.send_json({"ip": self.client_ip(), "teacher": self.is_teacher(), "lan": lan_ip(), "lans": lan_ips(), "port": self.server.server_port})
         if url.path == "/api/score":
             rid = parse_qs(url.query).get("id", [""])[0]
             with lock:
@@ -191,18 +202,13 @@ class Handler(SimpleHTTPRequestHandler):
 def main():
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 4321
     server = ThreadingHTTPServer(("", port), Handler)
-    # Best guess first, then every other address: VPN or virtual adapters can make the guess the wrong network.
-    try:
-        others = {a[4][0] for a in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)}
-    except OSError:
-        others = set()
-    ips = [lan_ip()] + sorted(others - {lan_ip()})
-    ips = [ip for ip in ips if not ip.startswith("127.")] or ["127.0.0.1"]
+    ips = lan_ips()
     print(f"Thread Exam is running.\n  Teacher (this computer): http://localhost:{port}/\n  Students type this in their browser:")
     for ip in ips:
         print(f"      http://{ip}:{port}/exam.html")
     if len(ips) > 1:
-        print("  (Several addresses: use the one that starts like the student computers' own address.)")
+        print("  This computer is on several networks. Use the address whose first three numbers match")
+        print("  a student computer's own address (type ipconfig on a student computer to see it).")
     print("Keep this window open. Don't click inside it.\nPress Ctrl+C to stop.")
     try:
         server.serve_forever()
