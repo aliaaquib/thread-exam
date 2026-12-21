@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>xlsx self-test</title>
+<pre id="out">running…</pre>
+<script type="module">
+  // Round-trips a sheet through writeSheet → readSheet, plus a CSV with quotes.
+  import { readSheet, writeSheet } from '../js/xlsx.js';
+  const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
+  const out = document.getElementById('out');
+  try {
+    const blob = writeSheet([['Name', 'Student ID', 'Marks'], ['Grace O\'Connor <&>', 'TS-1003', 7], ['', '', ''], ['Leo', 'TS-1008', 2.5]], 'Test');
+    const rows = await readSheet(new File([blob], 'a.xlsx'));
+    assert(rows.length === 2, `expected 2 rows (blank skipped), got ${rows.length}`);
+    assert(rows[0].name === "Grace O'Connor <&>" && rows[0].studentid === 'TS-1003' && rows[0].marks === '7', 'row 1 mismatch ' + JSON.stringify(rows[0]));
+    assert(rows[1]._row === 4 && rows[1].marks === '2.5', 'row 2 mismatch ' + JSON.stringify(rows[1]));
+    const csv = await readSheet(new File(['Question,A,Answer\r\n"Say ""hi"", ok",x,B\r\n'], 'b.csv'));
+    assert(csv.length === 1 && csv[0].question === 'Say "hi", ok' && csv[0].answer === 'B', 'csv mismatch ' + JSON.stringify(csv));
+    out.textContent = 'PASS';
+  } catch (e) { out.textContent = 'FAIL: ' + e.message; }
+</script>
